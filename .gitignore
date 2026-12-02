@@ -2,3 +2,6 @@
 /results/
 /data/observations.csv
 .DS_Store
+/ios/DerivedData/
+/ios/*.xcresult/
+xcuserdata/
