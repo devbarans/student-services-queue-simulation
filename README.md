@@ -58,4 +58,58 @@ Gözlem yapacaksan [ziyaret şablonunu](data/observation_template.csv) ve [gişe
 
 ## Örnek deney sonuçları
 
-Örnek deneyde S0’da günlük ortalama bekleme 5,86 dakika, S1’de 3,59 dakikadır. Girdiler sentetiktir.
+30 tekrarlı sentetik deneyde S0, S1 ve S2 için ortalama bekleme sırasıyla **5,86**, **3,59** ve **7,94 dakika**. Mevcut düzen 15 dakika ortalama hedefini karşılıyor. S1’de hizmete başlayanlar arasında 15 dakikayı aşanların oranı **%12,41’den %3,33’e** düşüyor.
+
+## iPhone uygulaması
+
+Uygulama iOS 17 ve üzerinde çalışır. Xcode’da **QueueDemo** şemasını aç. Rust kitaplığını Xcode derler ve uygulamaya statik olarak bağlar. İlk derleme Cargo bağımlılıklarını indirebilir. Uygulamanın çalışması için internet bağlantısı gerekmez.
+
+```sh
+rustup target add aarch64-apple-ios-sim   # Apple Silicon Simulator
+# rustup target add x86_64-apple-ios     # Intel Simulator
+# rustup target add aarch64-apple-ios    # Fiziksel iPhone
+open ios/QueueDemo.xcodeproj
+```
+
+Xcode’da bir iPhone Simulator seçip **Run** ile aç. Fiziksel iPhone kullanacaksan **Signing & Capabilities** bölümünde kendi geliştirme takımını seç, ardından cihazı hedef olarak seç.
+
+### Varsayılan ve yüksek talep deneyleri
+
+1. Uygulamayı aç. İlk sonuçlar 11.00–12.00 için saatte 37 öğrenci ve 2 normal gişeyle hesaplanır. Tablo ve grafik üzerinden S0 ile S1’i karşılaştırabilirsin.
+2. **Öğrenci/saat** alanını **50** yap, gişe sayısını 2 bırak. **Benzetimi çalıştır** düğmesine bas. Yeni S0, S1 ve S2 ortalamaları sırasıyla **7,76**, **5,42** ve **9,21 dakika** olur. Saatlik grafik ve uzun bekleme oranları aynı çalıştırmadan gelir.
+3. 37 değerine dönüp yeniden çalıştır. Tohum **20261202**, tekrar sayısı **30**. Aynı girdilerle aynı sonuçlar gelir.
+
+Hız alanı 1–200 öğrenci/saat aralığında 11.00–12.00 dilimini değiştirir. **Mevcut gişe** sayısı 2–8 arasında tam sayı olarak normal saatlere uygulanır. Öğlen tek gişe açık kalır. S1, değişiklik sonrası geliş hızı en yüksek olan saat dilimine ek gişe açar. S2, en az iki gişe açıkken birini belgeye ayırır.
+
+Her iki deneyi komut satırından çalıştırmak için:
+
+```sh
+cargo run --release --locked -- config/demo.toml results/demo
+cargo run --release --locked -- --demo 50 2 results/rate-50
+open results/demo/report.html results/rate-50/report.html
+```
+
+## Testler
+
+```sh
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+xcrun simctl list devices available
+```
+
+Listeden bir iPhone Simulator’ın kimliğini kullanarak iki XCTest grubunu birlikte çalıştır. Geçici derleme klasörü, Finder özniteliklerinin Simulator imzalama işlemini etkilemesini önler.
+
+```sh
+xcodebuild -project ios/QueueDemo.xcodeproj -scheme QueueDemo \
+  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
+  -derivedDataPath "$(mktemp -d /tmp/queue-demo.XXXXXX)" \
+  -parallel-testing-enabled NO test
+```
+
+Testler, 37 ve 50 öğrenci/saat için uygulamadaki ortalamaları, uzun bekleme oranlarını ve saatlik kuyruk değerlerini CLI CSV çıktılarından türetilen referansla karşılaştırır. Çıktıları güncelledikten sonra referansı yenilemek için:
+
+```sh
+python3 ios/QueueDemoTests/refresh-fixtures.py results/demo results/rate-50
+```
+
+[Doğrulama kaydı](docs/verification.md), uygulanan testleri ve sonuçlarını gösterir.
