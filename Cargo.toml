@@ -1,0 +1,11 @@
+[package]
+name = "student-services-queue-simulation"
+version = "0.1.0"
+edition = "2021"
+description = "Discrete-event simulation of a student services queue during registration"
+
+[dependencies]
+rand = "=0.8.5"
+rand_chacha = "=0.3.1"
+serde = { version = "1", features = ["derive"] }
+toml = "=0.8.23"
