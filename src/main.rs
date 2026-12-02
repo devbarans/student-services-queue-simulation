@@ -1,14 +1,9 @@
-mod config;
-mod experiment;
-mod model;
-mod report;
-
 use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use config::Config;
+use student_services_queue_simulation::{config::Config, demo, experiment, report};
 
 fn main() -> ExitCode {
     match run() {
@@ -25,17 +20,34 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let config_path = arguments.next();
     if config_path.as_deref() == Some(std::ffi::OsStr::new("--help")) {
         println!("Usage: cargo run --release -- [config.toml] [output-directory]");
+        println!("       cargo run --release -- --demo PEAK_ARRIVALS REGULAR_COUNTERS [output-directory]");
         println!("Defaults: config/demo.toml results/demo");
         return Ok(());
     }
-    let config_path = PathBuf::from(config_path.unwrap_or_else(|| "config/demo.toml".into()));
+    let (config, source) = if config_path.as_deref() == Some(std::ffi::OsStr::new("--demo")) {
+        let rate = arguments
+            .next()
+            .and_then(|argument| argument.to_str()?.parse().ok())
+            .ok_or("Provide a numeric peak arrivals rate. See --help.")?;
+        let counters = arguments
+            .next()
+            .and_then(|argument| argument.to_str()?.parse().ok())
+            .ok_or("Provide a whole number of regular counters. See --help.")?;
+        let config = demo::config(rate, counters)
+            .map_err(|error| format!("Invalid demonstration settings: {error}"))?;
+        let source = toml::to_string_pretty(&config)?;
+        (config, source)
+    } else {
+        let path = PathBuf::from(config_path.unwrap_or_else(|| "config/demo.toml".into()));
+        let source = fs::read_to_string(path)?;
+        let config: Config = toml::from_str(&source)?;
+        (config, source)
+    };
     let output = PathBuf::from(arguments.next().unwrap_or_else(|| "results/demo".into()));
     if arguments.next().is_some() {
-        return Err("Expected a configuration path and an output directory. See --help.".into());
+        return Err("Unexpected arguments. See --help.".into());
     }
 
-    let source = fs::read_to_string(&config_path)?;
-    let config: Config = toml::from_str(&source)?;
     config.validate()?;
     fs::create_dir_all(&output)?;
     let rows = experiment::run(&config, &output)?;

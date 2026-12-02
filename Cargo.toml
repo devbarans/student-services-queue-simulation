@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 description = "Discrete-event simulation of a student services queue during registration"
 
+[lib]
+crate-type = ["rlib", "staticlib"]
+
 [dependencies]
 rand = "=0.8.5"
 rand_chacha = "=0.3.1"

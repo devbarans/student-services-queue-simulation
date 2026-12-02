@@ -39,10 +39,7 @@ struct Run {
 }
 
 pub fn run(config: &Config, output: &Path) -> io::Result<Vec<Summary>> {
-    let mut seeds = ChaCha8Rng::seed_from_u64(config.seed);
-    let days: Vec<_> = (0..config.replications)
-        .map(|_| config.sample_day(seeds.next_u64()))
-        .collect();
+    let days = sample_days(config);
     let baseline = run_scenarios(config, &days);
     let summary = summarize(config, &baseline);
 
@@ -71,6 +68,17 @@ pub fn run(config: &Config, output: &Path) -> io::Result<Vec<Summary>> {
     fs::write(output.join("patience_sensitivity.csv"), sensitivity)?;
 
     Ok(summary)
+}
+
+pub(crate) fn evaluate(config: &Config) -> Vec<Summary> {
+    summarize(config, &run_scenarios(config, &sample_days(config)))
+}
+
+fn sample_days(config: &Config) -> Vec<Vec<Student>> {
+    let mut seeds = ChaCha8Rng::seed_from_u64(config.seed);
+    (0..config.replications)
+        .map(|_| config.sample_day(seeds.next_u64()))
+        .collect()
 }
 
 fn run_scenarios(config: &Config, days: &[Vec<Student>]) -> Vec<Run> {

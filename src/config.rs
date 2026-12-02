@@ -1,11 +1,11 @@
 use rand::distributions::{Distribution, Open01, WeightedIndex};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::model::{Category, Scenario, Student};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub data_source: String,
@@ -20,7 +20,7 @@ pub struct Config {
     pub requests: Vec<Request>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Slot {
     pub minutes: u32,
@@ -28,7 +28,7 @@ pub struct Slot {
     pub counters: usize,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
     pub category: Category,
