@@ -62,6 +62,10 @@ Gözlem yapacaksan [ziyaret şablonunu](data/observation_template.csv) ve [gişe
 
 ## iPhone uygulaması
 
+**Hızlı başlatma.** Mac’te Xcode, bir iOS Simulator ve Rust kuruluysa proje kökündeki [`run-ios-demo.command`](run-ios-demo.command) dosyasına Finder’da çift tıkla. Başlatıcı uygun Simulator’ı seçer, gerekirse Rust hedefini kurar, uygulamayı derler ve çalıştırır. İlk kurulum bağımlılıkları indirmek için internet bağlantısı gerektirebilir. Terminalden aynı başlatıcıyı `./run-ios-demo.command` ile çalıştırabilirsin.
+
+### Xcode ile açma
+
 Uygulama iOS 17 ve üzerinde çalışır. Xcode’da **QueueDemo** şemasını aç. Rust kitaplığını Xcode derler ve uygulamaya statik olarak bağlar. İlk derleme Cargo bağımlılıklarını indirebilir. Uygulamanın çalışması için internet bağlantısı gerekmez.
 
 ```sh
