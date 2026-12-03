@@ -11,6 +11,18 @@
 | Xcode Simulator UI | 1 XCTest geçti. Varsayılan değerler gösterildi. Hız 0 girilince hata çıktı. 50 girilince tablo ve grafik güncellendi. 37’ye dönünce ilk sonuçlar geri geldi. |
 | iPhone Release derlemesi | `generic/platform=iOS` için imzasız derleme geçti. Xcode cihaz listesinde bağlı iPhone görünmediği için fiziksel cihazda çalıştırma yapılmadı. |
 
+## 3 Aralık 2026 tekrar kontrolü
+
+**3 Aralık 2026** · macOS 15.8 Apple Silicon, Xcode 26.3, Rust 1.87, iPhone 15 Pro Simulator (iOS 17.0)
+
+| Kontrol | Sonuç |
+| --- | --- |
+| `cargo test --locked` | 9 test geçti. |
+| `cargo clippy --locked --all-targets -- -D warnings` | Geçti. |
+| 30 tekrarlı CLI deneyi | S0, S1 ve S2 ortalamaları 5,86, 3,59 ve 7,94 dakika. Aşağıdaki kontrol değerleriyle aynı. |
+| `xcodebuild … test` | 4 birim testi ve 1 arayüz testi geçti. |
+| Ölçek denemesi | 10.000 tekrarla (3 düzen × 3 sabır varsayımı, 90.000 benzetim günü) çalışma yaklaşık 1,3 saniye sürdü. S0 ortalaması 5,62 dakika, 30 tekrarlı deneyin %95 güven aralığı (5,10–6,61) içinde. |
+
 ## Deney kontrol değerleri
 
 Aşağıdaki oranlar 15 dakikadan fazla bekleyen hizmet başlangıçlarının yüzdesidir. Kuyruk sütunu 11.00–12.00 için zaman ağırlıklı ortalama öğrenci sayısını gösterir.
