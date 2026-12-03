@@ -1,72 +1,317 @@
 # Öğrenci İşleri Kuyruğu Benzetimi
 
-Bu proje, kayıt haftasında öğrenci işleri kuyruğunun gün içinde nasıl değiştiğini ve farklı gişe düzenlerinin beklemeye etkisini inceler. Ayrık olay benzetimi, istatistiksel özetler, CSV çıktıları ve SVG grafikler Rust ile üretilir.
+Kayıt haftasında öğrenci işleri önünde oluşan kuyruğun **ayrık olay benzetimi**. Benzetim motoru Rust ile yazıldı. Aynı motor hem komut satırında rapor üretiyor hem de SwiftUI ile yazılmış bir iPhone uygulamasının içinde çalışıyor.
 
-**Araştırma sorusu.** En yoğun saat diliminde bir ek gişe açmak, ortalama öğrenci beklemesini 15 dakikanın altına indirir mi?
+<p align="center">
+  <img src="docs/media/app-demo.gif" width="300" alt="iPhone uygulamasında geliş hızı 37’den 50’ye çıkarılıp benzetim yeniden çalıştırılıyor">
+</p>
+<p align="center"><a href="docs/media/app-demo.mp4">Videoyu MP4 olarak aç</a></p>
 
-| Senaryo | Uygulama |
+## İçindekiler
+
+1. [Araştırma](#araştırma)
+2. [Sonuçlar](#sonuçlar)
+3. [Benzetim modeli](#benzetim-modeli)
+4. [Rust motoru](#rust-motoru)
+5. [iPhone uygulaması ve Rust bağlantısı](#iphone-uygulaması-ve-rust-bağlantısı)
+6. [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
+7. [Testler ve doğrulama](#testler-ve-doğrulama)
+
+## Araştırma
+
+Kayıt haftasında öğrenciler ders kaydı, onay, belge ve harç işleri için aynı ofise gelir. Gelişler gün içinde eşit dağılmaz ve öğleden önce yığılır. Öğle arasında ise açık gişe sayısı düşer. Çalışma üç soruya cevap arar:
+
+| # | Soru | Senaryo |
+| --- | --- | --- |
+| 1 | Mevcut düzende öğrenciler ne kadar bekliyor, kuyruk hangi saatlerde uzuyor? | **S0** Mevcut düzen: takvimdeki gişeler, ortak kuyruk, ilk gelen ilk hizmet alır |
+| 2 | En yoğun saatte bir gişe daha açmak ortalama beklemeyi 15 dakikanın altına indiriyor mu? | **S1** Ek gişe: en yüksek geliş hızlı dilimde ortak kuyruğa üçüncü bir gişe |
+| 3 | Bir gişeyi belge işlemlerine ayırmak diğer işlemlerin beklemesini nasıl etkiliyor? | **S2** Belge gişesi: en az iki gişe açıkken biri yalnız belge işlerine bakar |
+
+**Kapsam.** Kayıt haftasında bir iş günü, 09.00–17.00. Öğrenci ofise geldiği andan hizmeti bitene ya da sıradan ayrılana kadar izlenir. Telefon, e-posta ve çevrimiçi işlemler kapsam dışındadır.
+
+**Ölçütler.** Bekleme süresi geliş ile hizmet başlangıcı arasındaki süredir. Ortalama beklemenin yanında P90, 15 dakikayı aşan beklemelerin oranı, kuyruktan ayrılma oranı, gişe kullanımı ve zaman ağırlıklı kuyruk uzunluğu ölçülür.
+
+### Girdiler
+
+Örnek girdiler **sentetiktir**. Parametreler [`config/demo.toml`](config/demo.toml) dosyasındadır. Gözlem verisi toplandığında aynı dosyanın bir kopyası güncellenerek model yeniden çalıştırılabilir (bkz. [gözlem kılavuzu](docs/observations.md)).
+
+| Saat | 09 | 10 | **11** | 12 | 13 | 14 | 15 | 16 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Öğrenci/saat | 14 | 22 | **37** | 7 | 23 | 16 | 11 | 8 |
+| Açık gişe | 2 | 2 | 2 | 1 | 2 | 2 | 2 | 2 |
+
+| Rassal değişken | Dağılım | Parametre |
+| --- | --- | --- |
+| Gelişler arası süre | Saat dilimine göre hızı değişen Poisson süreci (dilim içinde üstel) | Yukarıdaki saatlik hızlar |
+| İşlem türü | Kategorik | Belge %40, kayıt %36, harç %10, diğer %14 |
+| Hizmet süresi | Lognormal, işlem türüne göre | Ortalama 3,5 / 7,0 / 5,0 / 6,0 dk |
+| Sabır süresi | Üstel | Ortalama 45 dk |
+
+### Deney tasarımı
+
+- **Sonlanan benzetim.** Her tekrar 09.00’da boş kuyrukla başlayan bir gündür. 17.00’den sonra yeni geliş alınmaz, sıradakilere hizmet devam eder. Isınma dönemi gerekmez.
+- **30 bağımsız gün.** Sabit ana tohum `20261202`.
+- **Ortak rassal sayılar.** Aynı 30 gün üç senaryoya da aynen verilir. Senaryolar arasındaki fark yalnızca gişe düzeninden gelir ve eşleştirilmiş farkın güven aralığı daralır.
+- **%95 t güven aralıkları.** Günlük ortalamalardan ve gün gün eşleştirilmiş farklardan hesaplanır.
+
+## Sonuçlar
+
+| Ölçüt | S0 Mevcut düzen | S1 Ek gişe | S2 Belge gişesi |
+| --- | --- | --- | --- |
+| Ortalama bekleme (dk) | **5,86** | **3,59** | **7,94** |
+| %95 güven aralığı (dk) | [5,10 – 6,61] | [3,06 – 4,11] | [7,21 – 8,68] |
+| P90 bekleme (dk) | 16,87 | 10,51 | 25,50 |
+| 15 dakikayı aşan bekleme | %12,41 | %3,33 | %19,24 |
+| Kuyruktan ayrılma | %14,36 | %8,82 | %19,06 |
+| Gişe kullanımı | %68,72 | %68,26 | %62,85 |
+| Ortalama kuyruk (öğrenci) | 1,81 | 1,08 | 2,46 |
+
+S1’in S0’a göre eşleştirilmiş farkı **−2,27 dakika** (%95 GA −2,65 ile −1,89). Aralık sıfırı içermediği için fark anlamlıdır.
+
+<p align="center"><img src="docs/media/queue_by_time.svg" width="760" alt="Üç senaryoda saat dilimine göre ortalama kuyruk uzunluğu"></p>
+
+Kuyruk 11.00–12.00 diliminde zirve yapar: S0’da ortalama 6,08, S1’de 2,68 öğrenci. Öğle arasında tek gişe açık olduğu için kuyruk yavaş erir. S1’de yoğun saatten devreden kuyruk küçük olduğu için öğle arasında da kuyruk daha kısadır.
+
+<p align="center"><img src="docs/media/wait_by_request.svg" width="760" alt="Belge işlemleri ve diğer işlemler için ortalama bekleme"></p>
+
+Belge gişesi belge işlemlerinin beklemesini 5,88’den 2,85 dakikaya indirir. Ama diğer işlemlerin beklemesi 5,86’dan 12,59 dakikaya çıkar. Belge gişesi, sırada yalnız kayıt ve harç öğrencileri varken boş kalabilir.
+
+### Sorulara cevap
+
+1. Mevcut düzende ortalama bekleme 5,86 dakikadır. Kuyruk 11.00–12.00’de en uzundur ve tek gişeli öğle arasında yavaş erir.
+2. Ortalama zaten 15 dakikanın altındadır. Ek gişe onu 3,59 dakikaya indirir. Asıl katkısı uzun beklemeleri (%12,4 → %3,3) ve ayrılmaları (%14,4 → %8,8) azaltmasıdır.
+3. Belge gişesi belge işlerini hızlandırır ama diğer işlemlerin beklemesini iki katından fazla artırır. Genel ortalama 7,94 dakikaya çıkar.
+
+### Duyarlılık
+
+| Ortalama sabır | S0 bekleme | S1 bekleme | S2 bekleme | S0 ayrılma | S1 ayrılma |
+| --- | --- | --- | --- | --- | --- |
+| 30 dk | 4,39 | 2,80 | 5,81 | %16,20 | %10,41 |
+| 45 dk | 5,86 | 3,59 | 7,94 | %14,36 | %8,82 |
+| 67,5 dk | 7,62 | 4,38 | 10,22 | %12,58 | %7,30 |
+
+Sabır varsayımı değiştiğinde senaryoların sıralaması değişmez. Yoğun saatte geliş hızı 50 öğrenci/saate çıkarıldığında ortalama bekleme S0’da 7,76, S1’de 5,42, S2’de 9,21 dakikadır.
+
+**Sınırlılık.** Girdiler sentetiktir ve model saha gözlemleriyle kalibre edilmemiştir. Ortalama bekleme yalnızca hizmet alan öğrencileri kapsar, sıradan ayrılanlar bu ortalamaya girmez. Üstel sabır varsayımı kısa sürede ayrılma olasılığını yüksek tutar. Bir personel kararından önce gelişler, işlem süreleri ve ayrılmalar ölçülmeli, model ayrı bir gözlem günüyle sınanmalıdır.
+
+## Benzetim modeli
+
+| Kavram | Bu sistemde |
 | --- | --- |
-| S0 | Mevcut gişe takvimi ve geliş sırasına göre ortak kuyruk |
-| S1 | En yüksek geliş hızına sahip dilimde bir ek gişe |
-| S2 | En az iki gişe açıkken bir gişenin belge işlemlerine ayrılması |
+| Varlık | Öğrenci ziyareti |
+| Nitelikler | Geliş zamanı, işlem türü, hizmet süresi, sabır süresi |
+| Kaynak | Gişeler (normalde 2, öğlen 1, S1’de yoğun saatte +1) |
+| Kuyruk | Ortak FIFO sıra (S2’de belge ve diğer işlemler ayrı) |
+| Durum değişkenleri | Kuyruktaki öğrenciler, gişelerin dolu/boş durumu, açık gişe sayısı, benzetim saati |
+| Olaylar | Geliş, hizmet bitişi, sabır sonu, gişe değişimi |
 
-## Kurulum ve çalıştırma
+Saat sürekli ilerlemez, bir sonraki olayın zamanına atlar. Aynı anda birden fazla olay olursa sıra sabittir: gişe değişimi → hizmet bitişi → sabır sonu → geliş → boş gişelere öğrenci alma.
 
-Rust ve Cargo kurulu olmalıdır. Komutları `Cargo.toml` dosyasının bulunduğu proje klasöründe çalıştır.
-
-```sh
-cargo test --locked
-cargo run --release --locked
+```mermaid
+flowchart LR
+    A["Geliş"] --> B{"Uygun gişe boş mu?"}
+    B -- Evet --> D["Hizmet"]
+    B -- Hayır --> C["Kuyruk"]
+    C -- "Gişe boşaldı" --> D
+    C -- "Sabır doldu" --> E["Hizmet almadan ayrılır"]
+    D --> F["Çıkış"]
 ```
 
-İlk derlemede Cargo bağımlılıkları indirir. Program varsayılan olarak `config/demo.toml` dosyasını okur ve sonuçları `results/demo/` klasörüne yazar. macOS’te sonuç sayfasını şu komutla açabilirsin.
+**Elle doğrulama örneği.** Tek gişe, öğrenciler 0, 2 ve 4. dakikada geliyor, hizmet süreleri 5, 3 ve 2 dakika.
 
-```sh
-open results/demo/report.html
+| Saat | Olay | Kuyruk | Gişe | Olay listesi |
+| --- | --- | --- | --- | --- |
+| 0 | A gelir, hemen başlar | 0 | A | B geliş 2 · A bitiş 5 |
+| 2 | B gelir, sıraya girer | 1 | A | C geliş 4 · A bitiş 5 |
+| 4 | C gelir, sıraya girer | 2 | A | A bitiş 5 |
+| 5 | A biter, B başlar (bekleme 3) | 1 | B | B bitiş 8 |
+| 8 | B biter, C başlar (bekleme 4) | 0 | C | C bitiş 10 |
+| 10 | C biter | 0 | Boş | — |
+
+Beklemeler 0, 3 ve 4 dakika, kuyruk alanı 1·2 + 2·1 + 1·3 = 7 öğrenci-dakika. Rust testi `reproduces_hand_worked_fifo_example` aynı örneği çalıştırıp bu değerleri kontrol eder.
+
+## Rust motoru
+
+```mermaid
+flowchart LR
+    T["config/demo.toml"] --> C["config.rs<br/>rassal günü üretir"]
+    C --> M["model.rs<br/>olay döngüsü"]
+    M --> X["experiment.rs<br/>30 gün × 3 senaryo, istatistik"]
+    X --> R["main.rs + report.rs<br/>CSV, SVG, HTML"]
+    X --> F["ffi.rs<br/>C arayüzü"]
+    F --> I["iPhone uygulaması"]
 ```
 
-Farklı bir girdi veya ayrı bir çıktı klasörü kullanmak için iki yolu komuttan geçir.
-
-```sh
-cargo run --release --locked -- config/demo.toml results/check
-```
-
-## Veri ve varsayımlar
-
-Paketin örnek girdileri **sentetiktir**. Varsayılan deney 30 benzetim günü ve sabit bir rassal sayı tohumu kullanır. Her üç senaryoda aynı günün geliş ve hizmet girdileri kullanılır. Karşılaştırma için günlük ortalama bekleme ve S0’a göre eşleştirilmiş fark %95 güven aralığıyla verilir.
-
-Gözlem yapacaksan [ziyaret şablonunu](data/observation_template.csv) ve [gişe şablonunu](data/staffing_template.csv) kullan. Gözlemlerden hesapladığın saatlik geliş hızlarını, işlem türü oranlarını, hizmet sürelerini ve gişe takvimini ayrı bir TOML dosyasına yaz. [Gözlem kılavuzu](docs/observations.md) ve [model tanımı](docs/model.md) alanları ve hesapları açıklar.
-
-## Sonuç dosyaları
-
-| Dosya | İçerik |
+| Dosya | Görevi |
 | --- | --- |
-| `report.html` | Senaryo tablosu, 15 dakika hedefi ve saatlik kuyruk ve işlem türü grafikleri |
-| `scenario_summary.csv` | Güven aralıkları, P90, uzun bekleme ve ayrılma oranları, gişe kullanımı |
-| `replication_metrics.csv` | Her benzetim günü için ayrı sonuçlar |
-| `hourly_queue.csv` | Saat dilimine göre zaman ağırlıklı kuyruk uzunluğu |
-| `patience_sensitivity.csv` | Öğrenci sabrı varsayımı değiştiğinde bekleme ve ayrılma |
-| `queue_by_time.svg` ve `wait_by_request.svg` | Saatlik kuyruk ve işlem grubuna göre bekleme grafikleri |
-| `run_config.toml` | Çalıştırmada kullanılan parametreler |
+| [`src/config.rs`](src/config.rs) | Girdileri okur, doğrular ve bir günün öğrencilerini üretir |
+| [`src/model.rs`](src/model.rs) | Olay döngüsü, senaryo kuralları ve ölçüm sayaçları |
+| [`src/experiment.rs`](src/experiment.rs) | Tekrarlar, güven aralıkları, P90, duyarlılık analizi ve CSV çıktıları |
+| [`src/report.rs`](src/report.rs) | HTML sonuç sayfası ve SVG grafikler |
+| [`src/demo.rs`](src/demo.rs) | Uygulamanın değiştirdiği iki girdi (yoğun saat hızı, gişe sayısı) |
+| [`src/ffi.rs`](src/ffi.rs) | Swift’in çağırdığı C arayüzü |
+| [`src/main.rs`](src/main.rs) | Komut satırı programı |
 
-## Kodu okuma sırası
+### Bir günün üretilmesi
 
-1. `src/config.rs` girdi dosyasını okur ve bir günün rassal öğrenci kayıtlarını üretir.
-2. `src/model.rs` olaylara göre saati ilerletir ve geliş, hizmet, kuyruktan ayrılma ile gişe değişikliklerini işler.
-3. `src/experiment.rs` senaryoları aynı gün girdileriyle çalıştırır ve istatistikleri hesaplar.
-4. `src/report.rs` sonuç sayfasını ve grafikleri üretir.
+Gelişler her saat dilimi içinde üstel aralıklarla üretilir. Böylece hızı saat dilimine göre değişen bir Poisson süreci elde edilir ([`config.rs`](src/config.rs)):
 
-## Örnek deney sonuçları
+```rust
+let mut arrival = start + exponential(&mut rng) * (60.0 / slot.arrivals_per_hour);
+while arrival < end {
+    students.push(self.sample_student(arrival, &mut rng, &weights));
+    arrival += exponential(&mut rng) * (60.0 / slot.arrivals_per_hour);
+}
+```
 
-30 tekrarlı sentetik deneyde S0, S1 ve S2 için ortalama bekleme sırasıyla **5,86**, **3,59** ve **7,94 dakika**. Mevcut düzen 15 dakika ortalama hedefini karşılıyor. S1’de hizmete başlayanlar arasında 15 dakikayı aşanların oranı **%12,41’den %3,33’e** düşüyor.
+Üstel sayılar ters dönüşümle (`-ln U`), lognormal hizmet süreleri Box–Muller ile üretilen standart normal değişkenden `exp(μ + σZ)` olarak elde edilir. `μ = ln(ortalama) − σ²/2` alındığı için dağılımın ortalaması istenen değere eşittir. Rassal sayı üreteci tohumlanmış `ChaCha8Rng` olduğundan aynı tohum her bilgisayarda aynı günü üretir.
 
-## iPhone uygulaması
+### Olay döngüsü
 
-**Hızlı başlatma.** Mac’te Xcode, bir iOS Simulator ve Rust kuruluysa proje kökündeki [`run-ios-demo.command`](run-ios-demo.command) dosyasına Finder’da çift tıkla. Başlatıcı uygun Simulator’ı seçer, gerekirse Rust hedefini kurar, uygulamayı derler ve çalıştırır. İlk kurulum bağımlılıkları indirmek için internet bağlantısı gerektirebilir. Terminalden aynı başlatıcıyı `./run-ios-demo.command` ile çalıştırabilirsin.
+`Simulation` yapısı modelin durum değişkenlerini tutar ([`model.rs`](src/model.rs)):
 
-### Xcode ile açma
+```rust
+struct Simulation<'a> {
+    waiting: Vec<usize>,            // kuyruktaki öğrenciler, geliş sırasıyla
+    counter_ends: Vec<Option<f64>>, // her gişe: None boş, Some(t) t anında bitecek
+    next_arrival: usize,            // sıradaki gelecek öğrenci
+    slot: usize,                    // içinde bulunulan saat dilimi
+    boundary: f64,                  // dilimin bittiği an
+    clock: f64,                     // benzetim saati
+    day: Day,                       // sayaçlar, kuyruk alanı, beklemeler
+    // ...
+}
+```
 
-Uygulama iOS 17 ve üzerinde çalışır. Xcode’da **QueueDemo** şemasını aç. Rust kitaplığını Xcode derler ve uygulamaya statik olarak bağlar. İlk derleme Cargo bağımlılıklarını indirebilir. Uygulamanın çalışması için internet bağlantısı gerekmez.
+`advance()` her çağrıda tek bir olay işler:
+
+```rust
+let time = next_arrival_time        // sıradaki geliş
+    .min(next_completion)           // en erken biten gişe
+    .min(next_abandonment)          // kuyrukta sabrı en erken dolan
+    .min(self.boundary);            // saat dilimi sınırı
+if !time.is_finite() {
+    return false;                   // olay kalmadı, gün bitti
+}
+self.integrate(time - self.clock);  // kuyruk alanı ve meşgul gişe süresi
+self.clock = time;
+// sırayla: gişe değişimi, hizmet bitişleri, sabır sonları, gelişler
+self.dispatch();                    // boş gişeler sıradakini alır
+```
+
+Senaryolar aynı döngüyü kullanır. Fark, boş bir gişenin kuyruktan kimi alabileceğindedir:
+
+```rust
+let position = self.waiting.iter().position(|&index| {
+    let is_document = self.students[index].category == Category::Document;
+    document_only.is_none_or(|dedicated| dedicated == is_document)
+});
+```
+
+`document_only` S0 ve S1’de `None` olur ve kuyruktaki ilk öğrenci alınır. S2’de belge gişesi için `Some(true)`, diğer gişe için `Some(false)` olur.
+
+### Deney
+
+```rust
+let days = sample_days(config);              // 30 gün bir kez üretilir
+let baseline = run_scenarios(config, &days); // aynı günler S0, S1 ve S2’ye verilir
+```
+
+Güven aralığı günlük ortalamalardan `x̄ ± t(0,975; n−1) · s/√n` ile hesaplanır. Senaryo farkı için aynı formül gün gün farklara uygulanır. Aynı girdilerle 10.000 gün çalıştırıldığında S0 ortalaması 5,62 dakika çıkar. Bu değer 30 günlük güven aralığının içindedir.
+
+### Neden Rust?
+
+- **Açık olay mantığı.** Benzetim saati, olay seçimi ve durum güncellemesi bir kütüphanenin içinde değil, doğrudan kodda görünür.
+- **Tekrarlanabilirlik.** Sabit tohum ve sürümü sabitlenmiş bağımlılıklarla aynı girdi her bilgisayarda aynı sonucu verir.
+- **Hız.** 10.000 gün × 3 senaryo × 3 sabır varsayımı, yani 90.000 benzetim günü, Apple Silicon bir Mac’te yaklaşık 1,3 saniye sürer. 30 günlük ana deney 0,01 saniyenin altındadır.
+- **Tek motor.** Aynı kod hem komut satırında hem iPhone uygulamasında çalışır.
+
+Bu projenin ölçeğinde Python da yeterli olurdu. Hız farkı çok sayıda tekrar, birden fazla birim veya geniş senaryo taraması gerektiğinde belirleyici olur.
+
+## iPhone uygulaması ve Rust bağlantısı
+
+<p align="center">
+  <img src="docs/media/app-37.png" width="260" alt="Varsayılan deney: saatte 37 öğrenci">
+  &nbsp;&nbsp;
+  <img src="docs/media/app-50.png" width="260" alt="Yoğun saatte 50 öğrenci">
+</p>
+
+Uygulama Swift ile yazıldı: arayüz SwiftUI, grafik Swift Charts. Benzetim hesabının tamamı Rust motorunda yapılır. Swift ile Rust arasında ortak dil olarak C kullanılır.
+
+```mermaid
+sequenceDiagram
+    participant V as SimulationView (SwiftUI)
+    participant M as SimulationModel
+    participant E as QueueEngine.swift
+    participant R as ffi.rs (Rust)
+    participant X as experiment.rs
+    V->>M: Benzetimi çalıştır
+    M->>M: Girdiyi doğrula, arka plan görevine geç
+    M->>E: run(input)
+    E->>R: queue_demo_run(rate, counters, &raw)
+    R->>X: demo::config + evaluate (30 gün × 3 senaryo)
+    X-->>R: Özet sonuçlar
+    R-->>E: QueueResults doldurulur, durum kodu 0
+    E-->>M: SimulationResult (Swift yapıları)
+    M-->>V: Tablo ve grafik güncellenir
+```
+
+Köprü dört parçadan oluşur.
+
+**1. Rust C arayüzü açar** ([`src/ffi.rs`](src/ffi.rs)). `#[repr(C)]` yapıların bellekte C ile aynı düzende durmasını, `#[no_mangle] extern "C"` fonksiyon adının derlemede değişmemesini sağlar.
+
+```rust
+#[repr(C)]
+pub struct QueueScenario {
+    pub mean_wait_minutes: f64,
+    pub over_target_pct: f64,
+    pub slot_queues: [f64; 8],
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn queue_demo_run(rate: f64, counters: u32, out: *mut QueueResults) -> i32 {
+    write_result(out, || run(rate, counters))
+}
+```
+
+Diziler sabit boyutludur (3 senaryo, 8 saat dilimi). Swift boş bir yapı verir, Rust onu doldurur. Diller arasında bellek ayırma ve serbest bırakma gerekmez. Rust tarafında oluşabilecek bir panik `catch_unwind` ile yakalanır ve uygulamaya durum kodu olarak döner: `0` başarılı, `1` geçersiz hız, `2` geçersiz gişe sayısı, `3` motor hatası.
+
+**2. C başlık dosyası** ([`ios/Rust/QueueBridge.h`](ios/Rust/QueueBridge.h)). Aynı yapılar ve fonksiyon imzaları C’de tanımlanır. Xcode bu dosyayı bridging header olarak kullanır ve Swift fonksiyonları buradan tanır.
+
+```c
+typedef struct {
+    double mean_wait_minutes;
+    double over_target_pct;
+    double slot_queues[QUEUE_SLOT_COUNT];
+} QueueScenario;
+
+int32_t queue_demo_run(double rate, uint32_t counters, QueueResults *out);
+```
+
+**3. Derleme** ([`ios/Rust/build-library.sh`](ios/Rust/build-library.sh)). Xcode her derlemede önce bu betiği çalıştırır. Betik Rust kodunu seçilen iOS hedefi için statik kütüphane olarak derler ve uygulamaya bağlar. Uygulama bu yüzden internet olmadan çalışır.
+
+```sh
+cargo build --lib --release --locked --target aarch64-apple-ios-sim
+# çıktı: libstudent_services_queue_simulation.a
+```
+
+[`Cargo.toml`](Cargo.toml) içindeki `crate-type = ["rlib", "staticlib"]` satırı aynı kodun hem komut satırı programına hem de bu statik kütüphaneye derlenmesini sağlar.
+
+**4. Swift çağrısı** ([`ios/QueueDemo/QueueEngine.swift`](ios/QueueDemo/QueueEngine.swift)):
+
+```swift
+var raw = QueueResults()
+try SimulationError.check(queue_demo_run(input.arrivalRate, input.regularCounters, &raw))
+// raw içindeki C dizileri Swift dizilerine çevrilir
+```
+
+[`SimulationModel.swift`](ios/QueueDemo/SimulationModel.swift) girdiyi doğrular (1–200 öğrenci/saat, 2–8 gişe, virgüllü yazım), hesabı `Task.detached` ile arka planda çalıştırır ve sonuç gelince `@Observable` sayesinde ekranı günceller. Arayüz [`QueueDemoApp.swift`](ios/QueueDemo/QueueDemoApp.swift) içindedir.
+
+### Uygulamayı çalıştırma
+
+**Hızlı başlatma.** Mac’te Xcode, bir iOS Simulator ve Rust kuruluysa proje kökündeki [`run-ios-demo.command`](run-ios-demo.command) dosyasına Finder’da çift tıkla ya da terminalden `./run-ios-demo.command` çalıştır. Başlatıcı uygun Simulator’ı seçer, gerekirse Rust hedefini kurar, uygulamayı derler ve açar.
+
+**Xcode ile.** Uygulama iOS 17 ve üzerinde çalışır.
 
 ```sh
 rustup target add aarch64-apple-ios-sim   # Apple Silicon Simulator
@@ -75,45 +320,67 @@ rustup target add aarch64-apple-ios-sim   # Apple Silicon Simulator
 open ios/QueueDemo.xcodeproj
 ```
 
-Xcode’da bir iPhone Simulator seçip **Run** ile aç. Fiziksel iPhone kullanacaksan **Signing & Capabilities** bölümünde kendi geliştirme takımını seç, ardından cihazı hedef olarak seç.
+Xcode’da **QueueDemo** şemasını ve bir iPhone Simulator seçip **Run** ile aç. Fiziksel iPhone için **Signing & Capabilities** bölümünde kendi geliştirme takımını seç.
 
-### Varsayılan ve yüksek talep deneyleri
+**Kullanım.** Açılışta sonuçlar 11.00–12.00 dilimi için saatte 37 öğrenci ve 2 gişeyle hesaplanır. **Öğrenci/saat** alanını 50 yapıp **Benzetimi çalıştır** düğmesine basınca ortalamalar S0 7,76, S1 5,42 ve S2 9,21 dakika olur. 37’ye dönüldüğünde aynı tohum sayesinde ilk sonuçlar aynen geri gelir.
 
-1. Uygulamayı aç. İlk sonuçlar 11.00–12.00 için saatte 37 öğrenci ve 2 normal gişeyle hesaplanır. Tablo ve grafik üzerinden S0 ile S1’i karşılaştırabilirsin.
-2. **Öğrenci/saat** alanını **50** yap, gişe sayısını 2 bırak. **Benzetimi çalıştır** düğmesine bas. Yeni S0, S1 ve S2 ortalamaları sırasıyla **7,76**, **5,42** ve **9,21 dakika** olur. Saatlik grafik ve uzun bekleme oranları aynı çalıştırmadan gelir.
-3. 37 değerine dönüp yeniden çalıştır. Tohum **20261202**, tekrar sayısı **30**. Aynı girdilerle aynı sonuçlar gelir.
+## Kurulum ve çalıştırma
 
-Hız alanı 1–200 öğrenci/saat aralığında 11.00–12.00 dilimini değiştirir. **Mevcut gişe** sayısı 2–8 arasında tam sayı olarak normal saatlere uygulanır. Öğlen tek gişe açık kalır. S1, değişiklik sonrası geliş hızı en yüksek olan saat dilimine ek gişe açar. S2, en az iki gişe açıkken birini belgeye ayırır.
-
-Her iki deneyi komut satırından çalıştırmak için:
+Rust ve Cargo kurulu olmalıdır. Komutları proje klasöründe çalıştır.
 
 ```sh
-cargo run --release --locked -- config/demo.toml results/demo
-cargo run --release --locked -- --demo 50 2 results/rate-50
-open results/demo/report.html results/rate-50/report.html
+cargo test --locked
+cargo run --release --locked
+open results/demo/report.html
 ```
 
-## Testler
+Program varsayılan olarak `config/demo.toml` dosyasını okur ve sonuçları `results/demo/` klasörüne yazar. Başka bir girdi dosyası ve çıktı klasörü verilebilir, yoğun saat hızı ve gişe sayısı da doğrudan değiştirilebilir:
+
+```sh
+cargo run --release --locked -- config/demo.toml results/check
+cargo run --release --locked -- --demo 50 2 results/rate-50
+```
+
+| Çıktı | İçerik |
+| --- | --- |
+| `report.html` | Senaryo tablosu, 15 dakika hedefi, saatlik kuyruk ve işlem türü grafikleri |
+| `scenario_summary.csv` | Güven aralıkları, P90, uzun bekleme ve ayrılma oranları, gişe kullanımı |
+| `replication_metrics.csv` | Her benzetim günü için ayrı sonuçlar |
+| `hourly_queue.csv` | Saat dilimine göre zaman ağırlıklı kuyruk uzunluğu |
+| `patience_sensitivity.csv` | Sabır varsayımı değiştiğinde bekleme ve ayrılma |
+| `queue_by_time.svg`, `wait_by_request.svg` | Grafikler |
+| `run_config.toml` | Çalıştırmada kullanılan parametreler |
+
+**Gözlem verisiyle kullanma.** [Ziyaret şablonu](data/observation_template.csv) ve [gişe şablonu](data/staffing_template.csv) ile gözlem kaydedilir. Gözlemlerden hesaplanan saatlik geliş hızları, işlem türü oranları, hizmet süreleri ve gişe takvimi `config/demo.toml` dosyasının bir kopyasına yazılır. Ayrıntılar [gözlem kılavuzunda](docs/observations.md) ve [model tanımında](docs/model.md).
+
+## Testler ve doğrulama
 
 ```sh
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
-xcrun simctl list devices available
 ```
 
-Listeden bir iPhone Simulator’ın kimliğini kullanarak iki XCTest grubunu birlikte çalıştır. Geçici derleme klasörü, Finder özniteliklerinin Simulator imzalama işlemini etkilemesini önler.
+Rust tarafında 9 test vardır: elle çözülen FIFO örneği, ek gişenin vardiya sonu, belge yönlendirmesi, sabır ve kapanış kuralları, güven aralığı formülü, aynı tohumla aynı sonuç ve C arayüzünün geçersiz girdiye tepkisi.
+
+iOS tarafında birim testleri uygulamadaki ortalamaları, uzun bekleme oranlarını ve saatlik kuyruk değerlerini komut satırı CSV çıktılarıyla 0,000001 hassasiyetle karşılaştırır. Arayüz testi hızı 50’ye çıkarıp ekrandaki değerlerin güncellendiğini kontrol eder.
 
 ```sh
+xcrun simctl list devices available
 xcodebuild -project ios/QueueDemo.xcodeproj -scheme QueueDemo \
   -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
   -derivedDataPath "$(mktemp -d /tmp/queue-demo.XXXXXX)" \
   -parallel-testing-enabled NO test
 ```
 
-Testler, 37 ve 50 öğrenci/saat için uygulamadaki ortalamaları, uzun bekleme oranlarını ve saatlik kuyruk değerlerini CLI CSV çıktılarından türetilen referansla karşılaştırır. Çıktıları güncelledikten sonra referansı yenilemek için:
+Komut satırı çıktıları değiştiğinde iOS test referansını yenilemek için:
 
 ```sh
 python3 ios/QueueDemoTests/refresh-fixtures.py results/demo results/rate-50
 ```
 
-[Doğrulama kaydı](docs/verification.md), uygulanan testleri ve sonuçlarını gösterir.
+Son çalıştırmaların kaydı [doğrulama kaydında](docs/verification.md).
+
+## Kaynaklar
+
+- Banks, J., Carson, J. S., Nelson, B. L. ve Nicol, D. M. (2010). *Discrete-Event System Simulation*. 5. baskı. Pearson.
+- Law, A. M. (2015). *Simulation Modeling and Analysis*. 5. baskı. McGraw-Hill Education.
