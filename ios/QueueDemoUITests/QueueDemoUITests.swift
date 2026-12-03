@@ -2,7 +2,7 @@ import XCTest
 
 final class QueueDemoUITests: XCTestCase {
     @MainActor
-    func testClassroomDemoUpdatesTableAndChartAndRecoversFromInvalidInput() {
+    func testDemoUpdatesTableAndChartAndRecoversFromInvalidInput() {
         let app = XCUIApplication()
         app.launch()
         let run = app.buttons["runSimulation"]
