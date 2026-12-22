@@ -1,11 +1,21 @@
 # Öğrenci İşleri Kuyruğu Benzetimi
 
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-blue.svg)](LICENSE)
+![Rust 2021](https://img.shields.io/badge/Rust-2021-b7410e.svg)
+![iOS 17+](https://img.shields.io/badge/iOS-17%2B-lightgrey.svg)
+
 Kayıt haftasında öğrenci işleri önünde oluşan kuyruğun **ayrık olay benzetimi**. Benzetim motoru Rust ile yazıldı. Aynı motor hem komut satırında rapor üretiyor hem de SwiftUI ile yazılmış bir iPhone uygulamasının içinde çalışıyor.
 
 <p align="center">
   <img src="docs/media/app-demo.gif" width="300" alt="iPhone uygulamasında geliş hızı 37’den 50’ye çıkarılıp benzetim yeniden çalıştırılıyor">
 </p>
 <p align="center"><a href="docs/media/app-demo.mp4">Videoyu MP4 olarak aç</a></p>
+
+| Bölüm | Nerede | Ne var |
+| --- | --- | --- |
+| **Rust motoru** | [`src/`](src) · [anlatım](#rust-motoru) | Olay döngüsü, deney ve istatistik, C arayüzü |
+| **Sonuçlar** | [`results/demo/`](results/demo) · [özet](#sonuçlar) | 30 günlük deneyin CSV tabloları, grafikleri ve HTML raporu |
+| **iPhone uygulaması** | [`ios/`](ios) · [anlatım](#iphone-uygulaması-ve-rust-bağlantısı) | SwiftUI arayüzü, Rust köprüsü ve testler |
 
 ## İçindekiler
 
@@ -16,6 +26,8 @@ Kayıt haftasında öğrenci işleri önünde oluşan kuyruğun **ayrık olay be
 5. [iPhone uygulaması ve Rust bağlantısı](#iphone-uygulaması-ve-rust-bağlantısı)
 6. [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
 7. [Testler ve doğrulama](#testler-ve-doğrulama)
+8. [Kaynaklar](#kaynaklar)
+9. [Lisans ve kaynak gösterme](#lisans-ve-kaynak-gösterme)
 
 ## Araştırma
 
@@ -75,6 +87,8 @@ Kuyruk 11.00–12.00 diliminde zirve yapar: S0’da ortalama 6,08, S1’de 2,68 
 <p align="center"><img src="docs/media/wait_by_request.svg" width="760" alt="Belge işlemleri ve diğer işlemler için ortalama bekleme"></p>
 
 Belge gişesi belge işlemlerinin beklemesini 5,88’den 2,85 dakikaya indirir. Ama diğer işlemlerin beklemesi 5,86’dan 12,59 dakikaya çıkar. Belge gişesi, sırada yalnız kayıt ve harç öğrencileri varken boş kalabilir.
+
+**Ham çıktılar:** [senaryo özeti](results/demo/scenario_summary.csv) · [gün gün sonuçlar](results/demo/replication_metrics.csv) · [saatlik kuyruk](results/demo/hourly_queue.csv) · [sabır duyarlılığı](results/demo/patience_sensitivity.csv) · [kullanılan parametreler](results/demo/run_config.toml)
 
 ### Sorulara cevap
 
@@ -351,6 +365,8 @@ cargo run --release --locked -- --demo 50 2 results/rate-50
 | `queue_by_time.svg`, `wait_by_request.svg` | Grafikler |
 | `run_config.toml` | Çalıştırmada kullanılan parametreler |
 
+Varsayılan deneyin çıktıları [`results/demo/`](results/demo) içinde depoda tutulur. Diğer çıktı klasörleri depoya eklenmez.
+
 **Gözlem verisiyle kullanma.** [Ziyaret şablonu](data/observation_template.csv) ve [gişe şablonu](data/staffing_template.csv) ile gözlem kaydedilir. Gözlemlerden hesaplanan saatlik geliş hızları, işlem türü oranları, hizmet süreleri ve gişe takvimi `config/demo.toml` dosyasının bir kopyasına yazılır. Ayrıntılar [gözlem kılavuzunda](docs/observations.md) ve [model tanımında](docs/model.md).
 
 ## Testler ve doğrulama
@@ -384,3 +400,11 @@ Son çalıştırmaların kaydı [doğrulama kaydında](docs/verification.md).
 
 - Banks, J., Carson, J. S., Nelson, B. L. ve Nicol, D. M. (2010). *Discrete-Event System Simulation*. 5. baskı. Pearson.
 - Law, A. M. (2015). *Simulation Modeling and Analysis*. 5. baskı. McGraw-Hill Education.
+
+## Lisans ve kaynak gösterme
+
+Bu proje [MIT lisansı](LICENSE) ile yayımlanır. Kod, telif ve lisans metni korunarak kullanılabilir, değiştirilebilir ve dağıtılabilir.
+
+Akademik çalışmalarda kaynak göstermek için [`CITATION.cff`](CITATION.cff) dosyasındaki bilgiler kullanılabilir. GitHub bu dosyadan hazır alıntı metni üretir (**Cite this repository**).
+
+Doğrudan kullanılan Rust kütüphaneleri `rand`, `rand_chacha`, `serde` ve `toml` kendi lisanslarına (MIT veya Apache-2.0) tabidir.

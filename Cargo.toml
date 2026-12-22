@@ -3,6 +3,10 @@ name = "student-services-queue-simulation"
 version = "0.1.0"
 edition = "2021"
 description = "Discrete-event simulation of a student services queue during registration"
+authors = ["Baran Baran"]
+license = "MIT"
+repository = "https://github.com/devbarans/student-services-queue-simulation"
+readme = "README.md"
 
 [lib]
 crate-type = ["rlib", "staticlib"]

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Bu çalışmayı kullanırsanız lütfen aşağıdaki bilgilerle kaynak gösterin."
+title: "Öğrenci İşleri Kuyruğu Benzetimi"
+type: software
+authors:
+  - given-names: Baran
+    family-names: Baran
+    affiliation: "Eskişehir Osmangazi Üniversitesi, İstatistik Bölümü"
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/devbarans/student-services-queue-simulation"
+keywords:
+  - discrete-event simulation
+  - queueing
+  - rust
+  - swiftui
