@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Services Queue Simulation</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #193249; background: #edf2f5; font: 1rem/1.55 system-ui,sans-serif; }
+main { width: min(1130px, 100%); margin: auto; padding: 3rem clamp(1rem, 5vw, 3rem); }
+header { margin-bottom: 1.75rem; }
+h1 { font-size: clamp(2rem, 6vw, 3.7rem); margin: 0.45em 0 0.15em; line-height: 1.03; letter-spacing: -.04em; }
+h2 { font-size: 1.22rem; margin: 0 0 .75rem; }
+section, figure { margin: 0 0 1rem; padding: clamp(.9rem, 3vw, 1.5rem); background: white; border: 1px solid #dce5eb; border-radius: 12px; }
+small, figcaption { color: #445b70; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { padding-inline: .25rem; }
+.source { margin: 0; color: #075e57; font-weight: 700; }
+.table-container { overflow-x: auto; }
+table { width: 100%; min-width: 740px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .55rem .6rem; text-align: left; border-bottom: 1px solid #dce5eb; }
+thead { background: #edf6f3; }
+p { margin-block: .6rem; }
+a { color: #075e57; }
+ul { padding-left: 1.3rem; }
+</style>
+</head>
+<body><main><header>
+<p class="source">Synthetic demonstration inputs</p><h1>Student Services Queue Simulation</h1><p>30 simulated registration days per scenario · Seed 20261202 · Extra counter open 11:00–12:00</p>
+</header><section><h2>Scenario comparison</h2><div class="table-container"><table><thead><tr><th scope="col">Scenario</th><th scope="col">Mean wait<br>(95% CI), min</th><th scope="col">Change vs S0<br>(95% CI), min</th><th scope="col">P90 wait<br>(min)</th><th scope="col">Over 15 min</th><th scope="col">Abandoned</th><th scope="col">Counter use</th></tr></thead><tbody><tr><th scope="row">S0 Current setup</th><td>5.86 [5.10, 6.61]</td><td>—</td><td>16.87</td><td>12.41%</td><td>14.36%</td><td>68.72%</td></tr>
+<tr><th scope="row">S1 Extra counter</th><td>3.59 [3.06, 4.11]</td><td>-2.27 [-2.65, -1.89]</td><td>10.51</td><td>3.33%</td><td>8.82%</td><td>68.26%</td></tr>
+<tr><th scope="row">S2 Document counter</th><td>7.94 [7.21, 8.68]</td><td>2.09 [1.62, 2.56]</td><td>25.50</td><td>19.24%</td><td>19.06%</td><td>62.85%</td></tr>
+</tbody></table></div><p><small>Wait and change intervals use the simulated day as the unit of analysis. Other percentages are pooled across days. The target applies to daily mean waiting.</small></p><p><strong>S1 target check.</strong> The 95% interval for mean wait is [3.06, 4.11] minutes. The entire interval is below the target.</p>
+</section>
+<figure><img src="queue_by_time.svg" alt="Stepped lines for mean queue length by time slot and staffing scenario"><figcaption>Shading identifies the time slot when the extra counter is open in S1.</figcaption></figure>
+<figure><img src="wait_by_request.svg" alt="Grouped bars showing average waits for document and other requests"><figcaption>Each bar includes students who started service in its request group.</figcaption></figure>
+<section><h2>Data files</h2>
+<ul>
+<li><a href="scenario_summary.csv">Scenario summary and confidence intervals</a></li>
+<li><a href="replication_metrics.csv">Day-level results</a></li>
+<li><a href="hourly_queue.csv">Average queue by time slot</a></li>
+<li><a href="patience_sensitivity.csv">Sensitivity to assumed student patience</a></li>
+<li><a href="run_config.toml">Inputs and seed used for this run</a></li>
+</ul></section></main></body></html>

@@ -1,5 +1,6 @@
 /target/
-/results/
+/results/*
+!/results/demo/
 /data/observations.csv
 .DS_Store
 /ios/DerivedData/

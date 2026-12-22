@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 435" role="img" aria-label="Queue by time of day"><style>text{font-family:system-ui,sans-serif;fill:#193249}.muted{fill:#445b70}</style><rect width="920" height="435" fill="#fff"/><text x="46" y="45" font-size="25" font-weight="700">Queue by time of day</text><text class="muted" x="46" y="72" font-size="15">Average number of students waiting across simulated days</text><line x1="92" y1="330" x2="857" y2="330" stroke="#dce5eb"/><text class="muted" x="76" y="334" font-size="13" text-anchor="end">0</text>
+<line x1="92" y1="272.5" x2="857" y2="272.5" stroke="#dce5eb"/><text class="muted" x="76" y="276.5" font-size="13" text-anchor="end">2</text>
+<line x1="92" y1="215" x2="857" y2="215" stroke="#dce5eb"/><text class="muted" x="76" y="219" font-size="13" text-anchor="end">4</text>
+<line x1="92" y1="157.5" x2="857" y2="157.5" stroke="#dce5eb"/><text class="muted" x="76" y="161.5" font-size="13" text-anchor="end">6</text>
+<line x1="92" y1="100" x2="857" y2="100" stroke="#dce5eb"/><text class="muted" x="76" y="104" font-size="13" text-anchor="end">8</text>
+<text class="muted" x="92.00" y="354" font-size="13" text-anchor="middle">09:00</text>
+<text class="muted" x="187.62" y="354" font-size="13" text-anchor="middle">10:00</text>
+<text class="muted" x="283.25" y="354" font-size="13" text-anchor="middle">11:00</text>
+<text class="muted" x="378.88" y="354" font-size="13" text-anchor="middle">12:00</text>
+<text class="muted" x="474.50" y="354" font-size="13" text-anchor="middle">13:00</text>
+<text class="muted" x="570.12" y="354" font-size="13" text-anchor="middle">14:00</text>
+<text class="muted" x="665.75" y="354" font-size="13" text-anchor="middle">15:00</text>
+<text class="muted" x="761.38" y="354" font-size="13" text-anchor="middle">16:00</text>
+<text class="muted" x="857.00" y="354" font-size="13" text-anchor="middle">17:00</text>
+<rect x="283.25" y="100" width="95.62" height="230" fill="#d9eee9" fill-opacity=".61"><title>Extra-counter time slot</title></rect>
+<path d="M 92.00 321.90 H 187.62 L 187.62 284.22 H 283.25 L 283.25 155.13 H 378.88 L 378.88 220.65 H 474.50 L 474.50 285.37 H 570.12 L 570.12 304.30 H 665.75 L 665.75 323.13 H 761.38 L 761.38 328.08 H 857.00 " stroke="#425774" stroke-width="3" stroke-dasharray="" fill="none"><title>Current setup</title></path>
+<path d="M 92.00 321.90 H 187.62 L 187.62 284.22 H 283.25 L 283.25 252.82 H 378.88 L 378.88 286.86 H 474.50 L 474.50 289.23 H 570.12 L 570.12 304.53 H 665.75 L 665.75 323.13 H 761.38 L 761.38 328.08 H 857.00 " stroke="#076f67" stroke-width="3" stroke-dasharray="11 6" fill="none"><title>Extra counter</title></path>
+<path d="M 92.00 311.62 H 187.62 L 187.62 262.25 H 283.25 L 283.25 129.59 H 378.88 L 378.88 205.59 H 474.50 L 474.50 267.11 H 570.12 L 570.12 274.51 H 665.75 L 665.75 304.66 H 761.38 L 761.38 319.05 H 857.00 " stroke="#a34b28" stroke-width="3" stroke-dasharray="3 7" fill="none"><title>Document counter</title></path>
+<line x1="92" y1="396" x2="125" y2="396" stroke="#425774" stroke-width="5" stroke-dasharray=""/><text x="137" y="401" font-size="15">S0 Current setup </text>
+<line x1="344" y1="396" x2="377" y2="396" stroke="#076f67" stroke-width="5" stroke-dasharray="11 6"/><text x="389" y="401" font-size="15">S1 Extra counter </text>
+<line x1="596" y1="396" x2="629" y2="396" stroke="#a34b28" stroke-width="5" stroke-dasharray="3 7"/><text x="641" y="401" font-size="15">S2 Document counter </text>
+</svg>

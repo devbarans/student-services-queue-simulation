@@ -1,0 +1,76 @@
+# Illustrative inputs for a registration day. All values are synthetic.
+data_source = "Synthetic demonstration inputs"
+opening_hour = 9
+replications = 30
+seed = 20261202
+target_wait_minutes = 15.0
+mean_patience_minutes = 45.0
+initial_queue = 0
+serve_after_closing = true
+
+# Slots are consecutive. The highest arrival rate selects the S1 extra-counter slot.
+[[slots]]
+minutes = 60
+arrivals_per_hour = 14.0
+counters = 2
+
+[[slots]]
+minutes = 60
+arrivals_per_hour = 22.0
+counters = 2
+
+[[slots]]
+minutes = 60
+arrivals_per_hour = 37.0
+counters = 2
+
+[[slots]]
+minutes = 60
+arrivals_per_hour = 7.0
+counters = 1
+
+[[slots]]
+minutes = 60
+arrivals_per_hour = 23.0
+counters = 2
+
+[[slots]]
+minutes = 60
+arrivals_per_hour = 16.0
+counters = 2
+
+[[slots]]
+minutes = 60
+arrivals_per_hour = 11.0
+counters = 2
+
+[[slots]]
+minutes = 60
+arrivals_per_hour = 8.0
+counters = 2
+
+# category is document, registration, fee, or other.
+# log_sd is the standard deviation on the log scale.
+[[requests]]
+category = "document"
+probability = 0.40
+mean_service_minutes = 3.5
+log_sd = 0.40
+
+[[requests]]
+category = "registration"
+probability = 0.36
+mean_service_minutes = 7.0
+log_sd = 0.45
+
+[[requests]]
+category = "fee"
+probability = 0.10
+mean_service_minutes = 5.0
+log_sd = 0.40
+
+[[requests]]
+category = "other"
+probability = 0.14
+mean_service_minutes = 6.0
+log_sd = 0.50
