@@ -43,9 +43,9 @@ cargo test --locked
 cargo run --release --locked -- config/demo.toml results/demo
 cargo run --release --locked -- --demo 50 2 results/rate-50
 xcrun simctl list devices available
-xcodebuild -project ios/QueueDemo.xcodeproj -scheme QueueDemo \\
-  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \\
-  -derivedDataPath "$(mktemp -d /tmp/queue-demo.XXXXXX)" \\
+xcodebuild -project ios/QueueDemo.xcodeproj -scheme QueueDemo \
+  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
+  -derivedDataPath "$(mktemp -d /tmp/queue-demo.XXXXXX)" \
   -parallel-testing-enabled NO test
 ```
 
@@ -54,6 +54,6 @@ Fiziksel iPhone testi için cihazı bağla, Xcode’da imzalama takımını seç
 ```sh
 rustup target add aarch64-apple-ios
 xcrun devicectl list devices
-xcodebuild -project ios/QueueDemo.xcodeproj -scheme QueueDemo \\
+xcodebuild -project ios/QueueDemo.xcodeproj -scheme QueueDemo \
   -destination 'platform=iOS,id=DEVICE_UDID' -allowProvisioningUpdates test
 ```
