@@ -10,6 +10,7 @@ final class SimulationModel {
     private(set) var isRunning = false
     var arrivalRate = ""
     var regularCounters = ""
+    var replications = ""
 
     private let runEngine: @Sendable (SimulationInput) throws -> SimulationResult
 
@@ -24,6 +25,7 @@ final class SimulationModel {
             self.defaults = defaults
             arrivalRate = Self.format(defaults.input.arrivalRate)
             regularCounters = String(defaults.input.regularCounters)
+            replications = String(defaults.input.replications)
             await run()
         } catch {
             issue = error.localizedDescription
@@ -40,16 +42,20 @@ final class SimulationModel {
             issue = "Geliş hızını \(min)–\(max) öğrenci/saat aralığında gir."
             return
         }
-        guard let counters = UInt32(regularCounters.trimmingCharacters(in: .whitespacesAndNewlines)),
+        guard let counters = Self.wholeNumber(regularCounters),
               defaults.counterRange.contains(counters) else {
             issue = "Gişe sayısını \(defaults.counterRange.lowerBound)–\(defaults.counterRange.upperBound) arasında bir tam sayı olarak gir."
+            return
+        }
+        guard let count = Self.wholeNumber(replications), defaults.replicationRange.contains(count) else {
+            issue = "Tekrar sayısını \(defaults.replicationRange.lowerBound)–\(defaults.replicationRange.upperBound) arasında bir tam sayı olarak gir."
             return
         }
 
         issue = nil
         isRunning = true
         defer { isRunning = false }
-        let input = SimulationInput(arrivalRate: rate, regularCounters: counters)
+        let input = SimulationInput(arrivalRate: rate, regularCounters: counters, replications: count)
         let engine = runEngine
         do {
             let updated = try await Task.detached(priority: .userInitiated) { try engine(input) }.value
@@ -60,6 +66,10 @@ final class SimulationModel {
         } catch {
             issue = error.localizedDescription
         }
+    }
+
+    private static func wholeNumber(_ text: String) -> UInt32? {
+        UInt32(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     static func format(_ value: Double) -> String {

@@ -9,6 +9,7 @@ enum {
     QUEUE_INVALID_RATE = 1,
     QUEUE_INVALID_COUNTERS = 2,
     QUEUE_ENGINE_ERROR = 3,
+    QUEUE_INVALID_REPLICATIONS = 4,
 };
 
 typedef struct {
@@ -18,6 +19,9 @@ typedef struct {
     uint32_t regular_counters;
     uint32_t minimum_counters;
     uint32_t maximum_counters;
+    uint32_t replications;
+    uint32_t minimum_replications;
+    uint32_t maximum_replications;
 } QueueDefaults;
 
 typedef struct {
@@ -38,7 +42,7 @@ typedef struct {
 
 // The caller owns the output storage. Only QUEUE_SUCCESS initializes it.
 int32_t queue_demo_defaults(QueueDefaults *out);
-int32_t queue_demo_run(double rate, uint32_t counters, QueueResults *out);
+int32_t queue_demo_run(double rate, uint32_t counters, uint32_t replications, QueueResults *out);
 
 static inline QueueScenario queue_scenario_at(const QueueResults *result, uint32_t index) {
     return result->scenarios[index];

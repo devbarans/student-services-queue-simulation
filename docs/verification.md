@@ -23,18 +23,36 @@
 | `xcodebuild … test` | 4 birim testi ve 1 arayüz testi geçti. |
 | Ölçek denemesi | 10.000 tekrarla (3 düzen × 3 sabır varsayımı, 90.000 benzetim günü) çalışma yaklaşık 1,3 saniye sürdü. S0 ortalaması 5,62 dakika, 30 tekrarlı deneyin %95 güven aralığı (5,10–6,61) içinde. |
 
+## 23 Aralık 2026 kontrolü
+
+**23 Aralık 2026** · Tekrar sayısı girdi oldu, varsayılan deney 1000 tekrara çıkarıldı. iPhone 17 (iOS 26.3) ve iPhone SE (3. nesil) Simulator
+
+| Kontrol | Sonuç |
+| --- | --- |
+| `cargo test --locked` | 10 test geçti. |
+| `cargo clippy --locked --all-targets -- -D warnings` | Geçti. |
+| 30 tekrarla karşılaştırma | `--replications 30` çıktıları önceki 30 tekrarlı deneyle dosya bazında aynı. Yalnızca `run_config.toml` biçimi farklı. |
+| 1000 ve 10.000 tekrar | S0 ortalaması 5,63 ve 5,62 dakika, %95 güven aralığı yarı genişliği 0,12 ve 0,04 dakika. |
+| `xcodebuild … test` | 4 birim testi iPhone 17’de, 1 arayüz testi iPhone SE’de geçti. |
+
 ## Deney kontrol değerleri
 
 Aşağıdaki oranlar 15 dakikadan fazla bekleyen hizmet başlangıçlarının yüzdesidir. Kuyruk sütunu 11.00–12.00 için zaman ağırlıklı ortalama öğrenci sayısını gösterir.
 
-| Öğrenci/saat | Senaryo | Ort. bekleme (dk) | 15 dk üzeri | Saatlik kuyruk |
-| --- | --- | --- | --- | --- |
-| 37 | S0 | 5,86 | %12,41 | 6,08 |
-| 37 | S1 | 3,59 | %3,33 | 2,68 |
-| 37 | S2 | 7,94 | %19,24 | 6,97 |
-| 50 | S0 | 7,76 | %17,43 | 10,20 |
-| 50 | S1 | 5,42 | %8,32 | 6,32 |
-| 50 | S2 | 9,21 | %21,76 | 10,61 |
+| Tekrar | Öğrenci/saat | Senaryo | Ort. bekleme (dk) | 15 dk üzeri | Saatlik kuyruk |
+| --- | --- | --- | --- | --- | --- |
+| 30 | 37 | S0 | 5,86 | %12,41 | 6,08 |
+| 30 | 37 | S1 | 3,59 | %3,33 | 2,68 |
+| 30 | 37 | S2 | 7,94 | %19,24 | 6,97 |
+| 30 | 50 | S0 | 7,76 | %17,43 | 10,20 |
+| 30 | 50 | S1 | 5,42 | %8,32 | 6,32 |
+| 30 | 50 | S2 | 9,21 | %21,76 | 10,61 |
+| 1000 | 37 | S0 | 5,63 | %11,26 | 5,88 |
+| 1000 | 37 | S1 | 3,50 | %3,40 | 2,70 |
+| 1000 | 37 | S2 | 8,07 | %20,77 | 6,78 |
+| 1000 | 50 | S0 | 8,00 | %18,79 | 10,14 |
+| 1000 | 50 | S1 | 5,55 | %9,42 | 6,29 |
+| 1000 | 50 | S2 | 9,86 | %23,99 | 10,40 |
 
 ## Yeniden çalıştırma
 
@@ -42,6 +60,7 @@ Aşağıdaki oranlar 15 dakikadan fazla bekleyen hizmet başlangıçlarının y�
 cargo test --locked
 cargo run --release --locked -- config/demo.toml results/demo
 cargo run --release --locked -- --demo 50 2 results/rate-50
+cargo run --release --locked -- --replications 30 config/demo.toml results/rep-30
 xcrun simctl list devices available
 xcodebuild -project ios/QueueDemo.xcodeproj -scheme QueueDemo \
   -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \

@@ -27,7 +27,7 @@ The demonstration uses an empty opening queue, eight hourly slots, one counter d
 
 ## Experiment and measures
 
-Each synthetic day is generated once and shared by all staffing scenarios. Independent day seeds support 30 replications by default. The 95% t intervals use the day-level mean and the paired change from S0. A negative change indicates a shorter wait. Days with no service starts contribute to operational counts but have no mean waiting time. A paired comparison requires a mean on both corresponding days.
+Each synthetic day is generated once and shared by all staffing scenarios. Independent day seeds support 1,000 replications by default, and the count can be changed in the app or with `--replications`. The 95% t intervals use the day-level mean and the paired change from S0. A negative change indicates a shorter wait. Days with no service starts contribute to operational counts but have no mean waiting time. A paired comparison requires a mean on both corresponding days.
 
 - Waiting time is service start minus arrival. P90 is the nearest-rank 90th percentile among pooled service starts. The share over the target uses the same group and a strict threshold.
 - Abandonment is the share of all admitted visits that reach a patience deadline before service. The closing queue counts people waiting immediately before closing. If the closing policy releases them, they are reported separately from patience-related departures.

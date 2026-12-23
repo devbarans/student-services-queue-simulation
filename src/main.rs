@@ -1,4 +1,5 @@
 use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -16,11 +17,14 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let mut arguments = env::args_os().skip(1);
+    let mut arguments: Vec<_> = env::args_os().skip(1).collect();
+    let replications = take_replications(&mut arguments)?;
+    let mut arguments = arguments.into_iter();
     let config_path = arguments.next();
     if config_path.as_deref() == Some(std::ffi::OsStr::new("--help")) {
         println!("Usage: cargo run --release -- [config.toml] [output-directory]");
         println!("       cargo run --release -- --demo PEAK_ARRIVALS REGULAR_COUNTERS [output-directory]");
+        println!("Options: --replications COUNT overrides the number of replications");
         println!("Defaults: config/demo.toml results/demo");
         return Ok(());
     }
@@ -33,14 +37,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             .next()
             .and_then(|argument| argument.to_str()?.parse().ok())
             .ok_or("Provide a whole number of regular counters. See --help.")?;
-        let config = demo::config(rate, counters)
+        let replications = replications.unwrap_or(demo::default_replications()?);
+        let config = demo::config(rate, counters, replications)
             .map_err(|error| format!("Invalid demonstration settings: {error}"))?;
         let source = toml::to_string_pretty(&config)?;
         (config, source)
     } else {
         let path = PathBuf::from(config_path.unwrap_or_else(|| "config/demo.toml".into()));
-        let source = fs::read_to_string(path)?;
-        let config: Config = toml::from_str(&source)?;
+        let mut source = fs::read_to_string(path)?;
+        let mut config: Config = toml::from_str(&source)?;
+        if let Some(replications) = replications {
+            config.replications = replications as usize;
+            source = toml::to_string_pretty(&config)?;
+        }
         (config, source)
     };
     let output = PathBuf::from(arguments.next().unwrap_or_else(|| "results/demo".into()));
@@ -56,7 +65,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("{}", config.data_source);
     println!(
-        "{} simulated days per scenario · seed {}",
+        "{} replications per scenario · seed {}",
         config.replications, config.seed
     );
     for row in rows {
@@ -75,4 +84,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         output.join("report.html").display()
     );
     Ok(())
+}
+
+/// Removes `--replications COUNT` from the arguments and returns the requested count.
+fn take_replications(arguments: &mut Vec<OsString>) -> Result<Option<u32>, &'static str> {
+    let Some(position) = arguments.iter().position(|item| item == "--replications") else {
+        return Ok(None);
+    };
+    let count = arguments
+        .get(position + 1)
+        .and_then(|argument| argument.to_str()?.parse().ok())
+        .ok_or("Provide a whole number of replications. See --help.")?;
+    arguments.drain(position..position + 2);
+    Ok(Some(count))
 }

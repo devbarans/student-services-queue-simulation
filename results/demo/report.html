@@ -26,11 +26,11 @@ ul { padding-left: 1.3rem; }
 </style>
 </head>
 <body><main><header>
-<p class="source">Synthetic demonstration inputs</p><h1>Student Services Queue Simulation</h1><p>30 simulated registration days per scenario · Seed 20261202 · Extra counter open 11:00–12:00</p>
-</header><section><h2>Scenario comparison</h2><div class="table-container"><table><thead><tr><th scope="col">Scenario</th><th scope="col">Mean wait<br>(95% CI), min</th><th scope="col">Change vs S0<br>(95% CI), min</th><th scope="col">P90 wait<br>(min)</th><th scope="col">Over 15 min</th><th scope="col">Abandoned</th><th scope="col">Counter use</th></tr></thead><tbody><tr><th scope="row">S0 Current setup</th><td>5.86 [5.10, 6.61]</td><td>—</td><td>16.87</td><td>12.41%</td><td>14.36%</td><td>68.72%</td></tr>
-<tr><th scope="row">S1 Extra counter</th><td>3.59 [3.06, 4.11]</td><td>-2.27 [-2.65, -1.89]</td><td>10.51</td><td>3.33%</td><td>8.82%</td><td>68.26%</td></tr>
-<tr><th scope="row">S2 Document counter</th><td>7.94 [7.21, 8.68]</td><td>2.09 [1.62, 2.56]</td><td>25.50</td><td>19.24%</td><td>19.06%</td><td>62.85%</td></tr>
-</tbody></table></div><p><small>Wait and change intervals use the simulated day as the unit of analysis. Other percentages are pooled across days. The target applies to daily mean waiting.</small></p><p><strong>S1 target check.</strong> The 95% interval for mean wait is [3.06, 4.11] minutes. The entire interval is below the target.</p>
+<p class="source">Synthetic demonstration inputs</p><h1>Student Services Queue Simulation</h1><p>1000 replications per scenario, one independent registration day each · Seed 20261202 · Extra counter open 11:00–12:00</p>
+</header><section><h2>Scenario comparison</h2><div class="table-container"><table><thead><tr><th scope="col">Scenario</th><th scope="col">Mean wait<br>(95% CI), min</th><th scope="col">Change vs S0<br>(95% CI), min</th><th scope="col">P90 wait<br>(min)</th><th scope="col">Over 15 min</th><th scope="col">Abandoned</th><th scope="col">Counter use</th></tr></thead><tbody><tr><th scope="row">S0 Current setup</th><td>5.63 [5.51, 5.74]</td><td>—</td><td>15.99</td><td>11.26%</td><td>13.54%</td><td>69.39%</td></tr>
+<tr><th scope="row">S1 Extra counter</th><td>3.50 [3.41, 3.59]</td><td>-2.12 [-2.18, -2.07]</td><td>9.96</td><td>3.40%</td><td>8.26%</td><td>68.80%</td></tr>
+<tr><th scope="row">S2 Document counter</th><td>8.07 [7.94, 8.19]</td><td>2.44 [2.35, 2.53]</td><td>24.65</td><td>20.77%</td><td>19.36%</td><td>62.49%</td></tr>
+</tbody></table></div><p><small>Wait and change intervals use the simulated day as the unit of analysis. Other percentages are pooled across days. The target applies to daily mean waiting.</small></p><p><strong>S1 target check.</strong> The 95% interval for mean wait is [3.41, 3.59] minutes. The entire interval is below the target.</p>
 </section>
 <figure><img src="queue_by_time.svg" alt="Stepped lines for mean queue length by time slot and staffing scenario"><figcaption>Shading identifies the time slot when the extra counter is open in S1.</figcaption></figure>
 <figure><img src="wait_by_request.svg" alt="Grouped bars showing average waits for document and other requests"><figcaption>Each bar includes students who started service in its request group.</figcaption></figure>

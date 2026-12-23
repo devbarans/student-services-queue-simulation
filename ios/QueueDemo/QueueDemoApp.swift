@@ -22,7 +22,7 @@ struct SimulationView: View {
     @State private var model = SimulationModel()
     @FocusState private var focus: Field?
 
-    private enum Field { case arrivalRate, counters }
+    private enum Field { case arrivalRate, counters, replications }
 
     var body: some View {
         ScrollView {
@@ -64,7 +64,7 @@ struct SimulationView: View {
 
     private var inputs: some View {
         VStack(alignment: .leading, spacing: 11) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 field(
                     "Öğrenci/saat", value: $model.arrivalRate, keyboard: .decimalPad,
                     field: .arrivalRate, id: "arrivalRate"
@@ -72,6 +72,10 @@ struct SimulationView: View {
                 field(
                     "Mevcut gişe", value: $model.regularCounters, keyboard: .numberPad,
                     field: .counters, id: "regularCounters"
+                )
+                field(
+                    "Tekrar sayısı", value: $model.replications, keyboard: .numberPad,
+                    field: .replications, id: "replications"
                 )
             }
             if let result = model.result {
@@ -121,6 +125,8 @@ struct SimulationView: View {
                 .frame(minHeight: 44)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+                .onTapGesture { focus = field }
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(id)
                 .disabled(model.isRunning || model.defaults == nil)
@@ -133,7 +139,7 @@ struct SimulationView: View {
             Text("Bekleme süreleri")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("Sentetik veri · \(result.replications) gün · \(SimulationModel.format(result.input.arrivalRate)) öğrenci/saat · \(result.input.regularCounters) gişe")
+            Text("Sentetik veri · \(String(result.replications)) tekrar · \(SimulationModel.format(result.input.arrivalRate)) öğrenci/saat · \(result.input.regularCounters) gişe")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("resultInputs")

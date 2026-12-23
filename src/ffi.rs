@@ -9,6 +9,7 @@ const SUCCESS: i32 = 0;
 const INVALID_RATE: i32 = 1;
 const INVALID_COUNTERS: i32 = 2;
 const ENGINE_ERROR: i32 = 3;
+const INVALID_REPLICATIONS: i32 = 4;
 const SCENARIO_COUNT: usize = 3;
 const SLOT_COUNT: usize = 8;
 
@@ -20,6 +21,9 @@ pub struct QueueDefaults {
     pub regular_counters: u32,
     pub minimum_counters: u32,
     pub maximum_counters: u32,
+    pub replications: u32,
+    pub minimum_replications: u32,
+    pub maximum_replications: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -52,11 +56,14 @@ fn defaults() -> Result<QueueDefaults, DemoError> {
         regular_counters: peak_slot.counters as u32,
         minimum_counters: demo::MINIMUM_COUNTERS,
         maximum_counters: demo::MAXIMUM_COUNTERS,
+        replications: config.replications as u32,
+        minimum_replications: demo::MINIMUM_REPLICATIONS,
+        maximum_replications: demo::MAXIMUM_REPLICATIONS,
     })
 }
 
-fn run(rate: f64, counters: u32) -> Result<QueueResults, DemoError> {
-    let config = demo::config(rate, counters)?;
+fn run(rate: f64, counters: u32, replications: u32) -> Result<QueueResults, DemoError> {
+    let config = demo::config(rate, counters, replications)?;
     if config.slots.len() != SLOT_COUNT {
         return Err(DemoError::Configuration);
     }
@@ -101,6 +108,7 @@ fn write_result<T>(
         }
         Ok(Err(DemoError::ArrivalRate)) => INVALID_RATE,
         Ok(Err(DemoError::Counters)) => INVALID_COUNTERS,
+        Ok(Err(DemoError::Replications)) => INVALID_REPLICATIONS,
         Ok(Err(DemoError::Configuration)) | Err(_) => ENGINE_ERROR,
     }
 }
@@ -115,8 +123,13 @@ pub unsafe extern "C" fn queue_demo_defaults(out: *mut QueueDefaults) -> i32 {
 /// # Safety
 /// A non-null output pointer must be aligned and writable for one QueueResults.
 #[no_mangle]
-pub unsafe extern "C" fn queue_demo_run(rate: f64, counters: u32, out: *mut QueueResults) -> i32 {
-    write_result(out, || run(rate, counters))
+pub unsafe extern "C" fn queue_demo_run(
+    rate: f64,
+    counters: u32,
+    replications: u32,
+    out: *mut QueueResults,
+) -> i32 {
+    write_result(out, || run(rate, counters, replications))
 }
 
 #[cfg(test)]
@@ -129,7 +142,12 @@ mod tests {
         assert_eq!(unsafe { queue_demo_defaults(inputs.as_mut_ptr()) }, SUCCESS);
         let inputs = unsafe { inputs.assume_init() };
         let original = demo::bundled_config().unwrap();
-        let actual = run(inputs.peak_rate, inputs.regular_counters).unwrap();
+        let actual = run(
+            inputs.peak_rate,
+            inputs.regular_counters,
+            inputs.replications,
+        )
+        .unwrap();
         assert_eq!(actual.seed, original.seed);
         assert_eq!(actual.replications as usize, original.replications);
         for (actual, expected) in actual.scenarios.iter().zip(experiment::evaluate(&original)) {
@@ -144,15 +162,24 @@ mod tests {
         let mut initial = QueueResults::default();
         let mut updated = QueueResults::default();
         let mut repeated = QueueResults::default();
-        assert_eq!(unsafe { queue_demo_run(37.0, 2, &mut initial) }, SUCCESS);
-        assert_eq!(unsafe { queue_demo_run(50.0, 2, &mut updated) }, SUCCESS);
-        assert_eq!(unsafe { queue_demo_run(37.0, 2, &mut repeated) }, SUCCESS);
+        assert_eq!(
+            unsafe { queue_demo_run(37.0, 2, 30, &mut initial) },
+            SUCCESS
+        );
+        assert_eq!(
+            unsafe { queue_demo_run(50.0, 2, 30, &mut updated) },
+            SUCCESS
+        );
+        assert_eq!(
+            unsafe { queue_demo_run(37.0, 2, 30, &mut repeated) },
+            SUCCESS
+        );
         assert_eq!(initial, repeated);
         for (earlier, later) in initial.scenarios.iter().zip(updated.scenarios) {
             assert_ne!(earlier.mean_wait_minutes, later.mean_wait_minutes);
             assert_ne!(earlier.slot_queues, later.slot_queues);
         }
-        let higher_staffing = run(37.0, 3).unwrap();
+        let higher_staffing = run(37.0, 3, 30).unwrap();
         assert!(
             higher_staffing.scenarios[0].mean_wait_minutes < initial.scenarios[0].mean_wait_minutes
         );
@@ -160,30 +187,51 @@ mod tests {
 
     #[test]
     fn invalid_calls_leave_existing_output_in_place() {
-        let mut output = run(37.0, 2).unwrap();
-        let previous = run(37.0, 2).unwrap();
+        let mut output = run(37.0, 2, 30).unwrap();
+        let previous = run(37.0, 2, 30).unwrap();
         for rate in [f64::NAN, f64::INFINITY, 0.0, 201.0] {
             assert_eq!(
-                unsafe { queue_demo_run(rate, 2, &mut output) },
+                unsafe { queue_demo_run(rate, 2, 30, &mut output) },
                 INVALID_RATE
             );
         }
         for counters in [0, 1, 9] {
             assert_eq!(
-                unsafe { queue_demo_run(37.0, counters, &mut output) },
+                unsafe { queue_demo_run(37.0, counters, 30, &mut output) },
                 INVALID_COUNTERS
             );
         }
+        for replications in [0, 1, 10_001, u32::MAX] {
+            assert_eq!(
+                unsafe { queue_demo_run(37.0, 2, replications, &mut output) },
+                INVALID_REPLICATIONS
+            );
+        }
         assert_eq!(
-            unsafe { queue_demo_run(37.0, 2, std::ptr::null_mut()) },
+            unsafe { queue_demo_run(37.0, 2, 30, std::ptr::null_mut()) },
             ENGINE_ERROR
         );
         assert_eq!(output, previous);
     }
 
     #[test]
+    fn replication_count_changes_only_the_sample_size() {
+        let short = run(37.0, 2, 30).unwrap();
+        let long = run(37.0, 2, 1_000).unwrap();
+        assert_eq!((short.replications, long.replications), (30, 1_000));
+        assert_eq!(short.seed, long.seed);
+        for (short, long) in short.scenarios.iter().zip(&long.scenarios) {
+            assert_ne!(short.mean_wait_minutes, long.mean_wait_minutes);
+        }
+        for replications in [demo::MINIMUM_REPLICATIONS, demo::MAXIMUM_REPLICATIONS] {
+            let config = demo::config(37.0, 2, replications).unwrap();
+            assert_eq!(config.replications, replications as usize);
+        }
+    }
+
+    #[test]
     fn reduced_lunch_roster_stays_in_place() {
-        let config = demo::config(50.0, 4).unwrap();
+        let config = demo::config(50.0, 4, 30).unwrap();
         assert_eq!(config.slots[2].arrivals_per_hour, 50.0);
         assert_eq!(config.slots[3].counters, 1);
         assert!(config

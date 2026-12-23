@@ -215,7 +215,7 @@ ul { padding-left: 1.3rem; }
     let peak_label = &config.slot_labels()[config.peak_slot()];
     writeln!(
         html,
-        "<p class=\"source\">{}</p><h1>Student Services Queue Simulation</h1><p>{} simulated registration days per scenario · Seed {} · Extra counter open {peak_label}</p>",
+        "<p class=\"source\">{}</p><h1>Student Services Queue Simulation</h1><p>{} replications per scenario, one independent registration day each · Seed {} · Extra counter open {peak_label}</p>",
         escape(&config.data_source),
         config.replications,
         config.seed,

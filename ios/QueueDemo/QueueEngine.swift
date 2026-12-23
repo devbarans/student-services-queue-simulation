@@ -3,12 +3,14 @@ import Foundation
 struct SimulationInput: Equatable, Sendable {
     let arrivalRate: Double
     let regularCounters: UInt32
+    let replications: UInt32
 }
 
 struct SimulationDefaults: Sendable {
     let input: SimulationInput
     let arrivalRange: ClosedRange<Double>
     let counterRange: ClosedRange<UInt32>
+    let replicationRange: ClosedRange<UInt32>
 }
 
 enum QueuePlan: String, CaseIterable, Identifiable, Sendable {
@@ -55,12 +57,14 @@ struct SimulationResult: Equatable, Sendable {
 enum SimulationError: LocalizedError, Sendable {
     case arrivalRate
     case counterCount
+    case replicationCount
     case engine
 
     var errorDescription: String? {
         switch self {
         case .arrivalRate: "Geliş hızı izin verilen aralığın dışında."
         case .counterCount: "Gişe sayısı izin verilen aralığın dışında."
+        case .replicationCount: "Tekrar sayısı izin verilen aralığın dışında."
         case .engine: "Benzetim tamamlanamadı. Tekrar çalıştırmayı dene."
         }
     }
@@ -70,6 +74,7 @@ enum SimulationError: LocalizedError, Sendable {
         case Int32(QUEUE_SUCCESS): return
         case Int32(QUEUE_INVALID_RATE): throw Self.arrivalRate
         case Int32(QUEUE_INVALID_COUNTERS): throw Self.counterCount
+        case Int32(QUEUE_INVALID_REPLICATIONS): throw Self.replicationCount
         default: throw Self.engine
         }
     }
@@ -80,15 +85,21 @@ enum QueueEngine {
         var raw = QueueDefaults()
         try SimulationError.check(queue_demo_defaults(&raw))
         return SimulationDefaults(
-            input: SimulationInput(arrivalRate: raw.peak_rate, regularCounters: raw.regular_counters),
+            input: SimulationInput(
+                arrivalRate: raw.peak_rate, regularCounters: raw.regular_counters,
+                replications: raw.replications
+            ),
             arrivalRange: raw.minimum_rate...raw.maximum_rate,
-            counterRange: raw.minimum_counters...raw.maximum_counters
+            counterRange: raw.minimum_counters...raw.maximum_counters,
+            replicationRange: raw.minimum_replications...raw.maximum_replications
         )
     }
 
     static func run(_ input: SimulationInput) throws -> SimulationResult {
         var raw = QueueResults()
-        try SimulationError.check(queue_demo_run(input.arrivalRate, input.regularCounters, &raw))
+        try SimulationError.check(
+            queue_demo_run(input.arrivalRate, input.regularCounters, input.replications, &raw)
+        )
         let indices = 0..<UInt32(QUEUE_SLOT_COUNT)
         let hours = indices.map { queue_slot_start_at(&raw, $0) }
         let rows = QueuePlan.allCases.enumerated().map { index, plan in

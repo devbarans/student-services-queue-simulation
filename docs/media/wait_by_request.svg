@@ -3,13 +3,13 @@
 <line x1="92" y1="215" x2="857" y2="215" stroke="#dce5eb"/><text class="muted" x="76" y="219" font-size="13" text-anchor="end">8</text>
 <line x1="92" y1="157.5" x2="857" y2="157.5" stroke="#dce5eb"/><text class="muted" x="76" y="161.5" font-size="13" text-anchor="end">12</text>
 <line x1="92" y1="100" x2="857" y2="100" stroke="#dce5eb"/><text class="muted" x="76" y="104" font-size="13" text-anchor="end">16</text>
-<rect x="182.25" y="245.54" width="54" height="84.46" fill="#425774"/><text x="209.25" y="238.54" font-size="13" text-anchor="middle">5.9</text>
-<rect x="256.25" y="278.89" width="54" height="51.11" fill="#076f67"/><text x="283.25" y="271.89" font-size="13" text-anchor="middle">3.6</text>
-<rect x="330.25" y="289.01" width="54" height="40.99" fill="#a34b28"/><text x="357.25" y="282.01" font-size="13" text-anchor="middle">2.9</text>
+<rect x="182.25" y="249.30" width="54" height="80.70" fill="#425774"/><text x="209.25" y="242.30" font-size="13" text-anchor="middle">5.6</text>
+<rect x="256.25" y="279.46" width="54" height="50.54" fill="#076f67"/><text x="283.25" y="272.46" font-size="13" text-anchor="middle">3.5</text>
+<rect x="330.25" y="293.41" width="54" height="36.59" fill="#a34b28"/><text x="357.25" y="286.41" font-size="13" text-anchor="middle">2.5</text>
 <text x="283.25" y="354" font-size="15" text-anchor="middle">Document requests</text>
-<rect x="564.75" y="245.81" width="54" height="84.19" fill="#425774"/><text x="591.75" y="238.81" font-size="13" text-anchor="middle">5.9</text>
-<rect x="638.75" y="277.72" width="54" height="52.28" fill="#076f67"/><text x="665.75" y="270.72" font-size="13" text-anchor="middle">3.6</text>
-<rect x="712.75" y="149.03" width="54" height="180.97" fill="#a34b28"/><text x="739.75" y="142.03" font-size="13" text-anchor="middle">12.6</text>
+<rect x="564.75" y="248.61" width="54" height="81.39" fill="#425774"/><text x="591.75" y="241.61" font-size="13" text-anchor="middle">5.7</text>
+<rect x="638.75" y="279.09" width="54" height="50.91" fill="#076f67"/><text x="665.75" y="272.09" font-size="13" text-anchor="middle">3.5</text>
+<rect x="712.75" y="145.41" width="54" height="184.59" fill="#a34b28"/><text x="739.75" y="138.41" font-size="13" text-anchor="middle">12.8</text>
 <text x="665.75" y="354" font-size="15" text-anchor="middle">All other requests</text>
 <line x1="92" y1="396" x2="125" y2="396" stroke="#425774" stroke-width="5" stroke-dasharray=""/><text x="137" y="401" font-size="15">S0 Current setup </text>
 <line x1="344" y1="396" x2="377" y2="396" stroke="#076f67" stroke-width="5" stroke-dasharray="11 6"/><text x="389" y="401" font-size="15">S1 Extra counter </text>
